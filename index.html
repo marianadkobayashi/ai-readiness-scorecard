@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Readiness Scorecard</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3a;
+    --accent: #7c3aed;
+    --accent-glow: rgba(124, 58, 237, 0.3);
+    --accent-light: #a78bfa;
+    --text: #f1f0ff;
+    --text-muted: #6b6b8a;
+    --text-dim: #9999bb;
+    --success: #10b981;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  /* ── INTRO SCREEN ── */
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  #intro {
+    align-items: center;
+    text-align: center;
+    gap: 28px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+  }
+
+  .badge .dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-size: clamp(28px, 7vw, 40px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  h1 span {
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .intro-desc {
+    font-size: 16px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    max-width: 420px;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .meta-row span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 16px 36px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    max-width: 320px;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    box-shadow: 0 0 0 0 var(--accent-glow);
+    letter-spacing: 0.01em;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px var(--accent-glow);
+    background: #6d28d9;
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ── QUIZ SCREEN ── */
+  #quiz { gap: 32px; }
+
+  .progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .progress-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .progress-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    border-radius: 999px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .q-number {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+  }
+
+  .q-text {
+    font-size: clamp(18px, 4.5vw, 22px);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    text-align: left;
+  }
+
+  .option:hover {
+    border-color: var(--accent);
+    background: rgba(124, 58, 237, 0.08);
+    transform: translateX(2px);
+  }
+
+  .option.selected {
+    border-color: var(--accent);
+    background: rgba(124, 58, 237, 0.15);
+  }
+
+  .option-letter {
+    flex-shrink: 0;
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    background: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-muted);
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .option.selected .option-letter {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .option-text {
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.4;
+    padding-top: 3px;
+    transition: color 0.15s;
+  }
+
+  .option.selected .option-text { color: var(--text); }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 20px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-muted); }
+  .btn-ghost:disabled { opacity: 0.3; pointer-events: none; }
+
+  .btn-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px 28px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s, opacity 0.15s;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .btn-next.enabled {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .btn-next.enabled:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px var(--accent-glow);
+    background: #6d28d9;
+  }
+
+  /* ── RESULTS SCREEN ── */
+  #results { gap: 36px; }
+
+  .results-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .results-badge {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+    padding: 4px 12px;
+    background: rgba(124, 58, 237, 0.15);
+    border-radius: 999px;
+  }
+
+  .dial-wrap {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin: 0 auto;
+  }
+
+  .dial-svg {
+    width: 200px;
+    height: 200px;
+    transform: rotate(-90deg);
+  }
+
+  .dial-track {
+    fill: none;
+    stroke: var(--surface2);
+    stroke-width: 14;
+  }
+
+  .dial-fill {
+    fill: none;
+    stroke: url(#dialGrad);
+    stroke-width: 14;
+    stroke-linecap: round;
+    stroke-dasharray: 502;
+    stroke-dashoffset: 502;
+    transition: stroke-dashoffset 2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dial-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dial-score {
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .dial-of-100 {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .level-label {
+    font-size: clamp(22px, 6vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .level-desc {
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    max-width: 380px;
+  }
+
+  /* breakdown */
+  .breakdown {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .breakdown-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .breakdown-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .breakdown-label { font-size: 14px; color: var(--text-dim); font-weight: 500; }
+  .breakdown-pts { font-size: 14px; font-weight: 700; color: var(--text); }
+
+  .mini-bar-wrap {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .mini-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .mini-bar-fill.weak { background: #ef4444; }
+  .mini-bar-fill.mid { background: #f59e0b; }
+
+  /* next steps */
+  .next-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .next-steps-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .step-card {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .step-card:nth-child(2) { animation-delay: 0.1s; }
+  .step-card:nth-child(3) { animation-delay: 0.2s; }
+  .step-card:nth-child(4) { animation-delay: 0.3s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-icon {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(124, 58, 237, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .step-body { display: flex; flex-direction: column; gap: 4px; }
+  .step-title { font-size: 15px; font-weight: 700; }
+  .step-detail { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+
+  .retake-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    width: 100%;
+    transition: color 0.15s, border-color 0.15s;
+    margin-top: 8px;
+  }
+
+  .retake-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  /* transition */
+  .fade-out { animation: fadeOut 0.3s ease forwards; }
+  .fade-in  { animation: fadeIn 0.4s ease forwards; }
+
+  @keyframes fadeOut {
+    to { opacity: 0; transform: translateY(-8px); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ── INTRO ── -->
+  <div id="intro" class="screen active">
+    <div class="badge"><span class="dot"></span> 3 minutes · Free</div>
+    <h1>Is your team <span>AI-ready?</span></h1>
+    <p class="intro-desc">7 questions about how you work today. Get a personalised score, a readiness level, and three concrete steps to move forward.</p>
+    <div class="meta-row">
+      <span>📊 Score out of 100</span>
+      <span>🎯 Tailored next steps</span>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">Start the scorecard →</button>
+  </div>
+
+  <!-- ── QUIZ ── -->
+  <div id="quiz" class="screen">
+    <div class="progress-header">
+      <span class="progress-label" id="progress-label">1 / 7</span>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="question-card" id="question-card">
+      <div class="q-number" id="q-number">Question 1</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options-list"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-ghost" id="btn-back" onclick="prevQ()" disabled>← Back</button>
+      <button class="btn-next" id="btn-next" onclick="nextQ()">Next →</button>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="results" class="screen">
+
+    <div class="results-top">
+      <div class="results-badge" id="level-badge">AI Leader</div>
+
+      <div class="dial-wrap">
+        <svg class="dial-svg" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="dialGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+          <circle class="dial-track" cx="100" cy="100" r="80"/>
+          <circle class="dial-fill" id="dial-fill" cx="100" cy="100" r="80"/>
+        </svg>
+        <div class="dial-center">
+          <div class="dial-score" id="dial-score">0</div>
+          <div class="dial-of-100">/ 100</div>
+        </div>
+      </div>
+
+      <div class="level-label" id="level-label">Loading…</div>
+      <div class="level-desc" id="level-desc"></div>
+    </div>
+
+    <div class="breakdown" id="breakdown"></div>
+
+    <div class="next-steps" id="next-steps">
+      <div class="next-steps-title">Your 3 next steps</div>
+    </div>
+
+    <button class="retake-btn" onclick="retake()">↺ Retake the scorecard</button>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    id: 'tools',
+    text: 'Which AI tools does your team use regularly?',
+    category: 'Tools & Access',
+    options: [
+      { label: 'We don\'t use AI tools', pts: 0 },
+      { label: 'ChatGPT or similar — informally, on personal accounts', pts: 4 },
+      { label: 'A few sanctioned tools (Copilot, Gemini Workspace, etc.)', pts: 9 },
+      { label: 'Multiple specialised AI tools embedded across functions', pts: 14 },
+    ]
+  },
+  {
+    id: 'frequency',
+    text: 'How often does AI touch real work in your team?',
+    category: 'Frequency of Use',
+    options: [
+      { label: 'Rarely or never — it\'s not part of our workflow', pts: 0 },
+      { label: 'A few people use it occasionally, on their own initiative', pts: 4 },
+      { label: 'Many people use it weekly for specific tasks', pts: 9 },
+      { label: 'AI is used daily across most of the team', pts: 14 },
+    ]
+  },
+  {
+    id: 'workflows',
+    text: 'How integrated is AI into your core workflows?',
+    category: 'Workflow Integration',
+    options: [
+      { label: 'It\'s not — we work the same way we always have', pts: 0 },
+      { label: 'People use it as a side tool (brainstorming, drafting emails)', pts: 4 },
+      { label: 'AI is built into at least one core process (reviews, reports, support)', pts: 9 },
+      { label: 'AI is deeply woven into multiple critical workflows', pts: 14 },
+    ]
+  },
+  {
+    id: 'data',
+    text: 'How does your team handle data when using AI?',
+    category: 'Data Readiness',
+    options: [
+      { label: 'No guidelines — people do whatever they want', pts: 0 },
+      { label: 'Basic awareness: people know not to paste sensitive data', pts: 3 },
+      { label: 'Clear policies exist and are followed', pts: 7 },
+      { label: 'Structured data pipelines feed AI tools; governance is in place', pts: 14 },
+    ]
+  },
+  {
+    id: 'skills',
+    text: 'What\'s the AI skill level across your team?',
+    category: 'Skills & Literacy',
+    options: [
+      { label: 'Most people have never used AI for work', pts: 0 },
+      { label: 'A handful of enthusiasts carry the knowledge', pts: 4 },
+      { label: 'Most people can use AI tools — some are very capable', pts: 9 },
+      { label: 'Strong AI literacy across the board; some internal experts', pts: 14 },
+    ]
+  },
+  {
+    id: 'leadership',
+    text: 'How much does leadership actively support AI adoption?',
+    category: 'Leadership Buy-in',
+    options: [
+      { label: 'No real interest or investment from the top', pts: 0 },
+      { label: 'Supportive in principle, but no budget or mandate', pts: 4 },
+      { label: 'Active sponsors, some budget allocated', pts: 8 },
+      { label: 'AI is on the exec agenda with a roadmap and investment', pts: 15 },
+    ]
+  },
+  {
+    id: 'automation',
+    text: 'To what extent have you automated tasks using AI?',
+    category: 'Automation Depth',
+    options: [
+      { label: 'Nothing automated — still fully manual', pts: 0 },
+      { label: 'A few small experiments (auto-replies, scheduling)', pts: 4 },
+      { label: 'Multiple workflows partially automated', pts: 8 },
+      { label: 'End-to-end automation in place; measurable ROI proven', pts: 15 },
+    ]
+  },
+];
+
+const levels = [
+  {
+    name: 'Explorer',
+    range: [0, 29],
+    desc: 'AI is largely unfamiliar territory for your team. You\'re at the starting line — which means the biggest gains are ahead of you.',
+  },
+  {
+    name: 'Adopter',
+    range: [30, 54],
+    desc: 'Your team is starting to use AI, but it\'s inconsistent and mostly individual. The foundation is there — now it needs structure.',
+  },
+  {
+    name: 'Builder',
+    range: [55, 79],
+    desc: 'AI is genuinely embedded in how you work. You\'re ahead of most — and ready to go deeper and drive real measurable impact.',
+  },
+  {
+    name: 'Leader',
+    range: [80, 100],
+    desc: 'Your team is operating at the frontier. AI is a strategic advantage, not just a tool. Keep raising the bar and share what you know.',
+  },
+];
+
+const nextStepsLibrary = {
+  tools: [
+    { icon: '🛠️', title: 'Standardise your AI toolkit', detail: 'Pick 2–3 approved tools that cover your most common use cases. Remove friction by giving the whole team access on day one.' },
+    { icon: '🔑', title: 'Unlock enterprise AI access', detail: 'Personal-account tools create security risk. Move to a business plan (ChatGPT Team, Gemini Workspace, Copilot) so you get admin controls and data protection.' },
+  ],
+  frequency: [
+    { icon: '📅', title: 'Create a daily AI habit', detail: 'Anchor AI use to one recurring task — morning briefings, meeting notes, weekly reports. Habits compound faster than one-off experiments.' },
+    { icon: '🧪', title: 'Run a team AI challenge', detail: 'Challenge each person to replace one manual task with AI this week. Share results on Friday. Nothing builds frequency like friendly accountability.' },
+  ],
+  workflows: [
+    { icon: '⚙️', title: 'Pick one workflow to transform', detail: 'Choose the most time-consuming repeatable task your team does. Document the current steps, then redesign it with AI inside the loop.' },
+    { icon: '📋', title: 'Build an AI playbook', detail: 'Write down exactly how your best AI users are working. Turn it into a one-page guide anyone can follow.' },
+  ],
+  data: [
+    { icon: '🔒', title: 'Write a one-page AI data policy', detail: 'Define what data can go into AI tools and what can\'t. Make it short enough to remember. Review it quarterly.' },
+    { icon: '🗄️', title: 'Audit your data readiness', detail: 'AI is only as good as the data it touches. Map your key data sources and identify what needs cleaning before you can use it with AI.' },
+  ],
+  skills: [
+    { icon: '🎓', title: 'Run a team AI workshop', detail: 'A half-day hands-on session beats an hour of slides. Have each person bring a real work problem and solve it with AI during the session.' },
+    { icon: '💡', title: 'Designate AI champions', detail: 'Find 2–3 enthusiasts in the team and give them protected time to experiment. They become the go-to people who spread knowledge organically.' },
+  ],
+  leadership: [
+    { icon: '📊', title: 'Build a business case in numbers', detail: 'Estimate time saved per person per week. Multiply by headcount and hourly cost. Even a conservative estimate is compelling.' },
+    { icon: '🎯', title: 'Set a company AI OKR', detail: 'What would success look like in 90 days? Define one measurable outcome (e.g. 50% of team using AI daily) and put it on the exec scorecard.' },
+  ],
+  automation: [
+    { icon: '🤖', title: 'Automate your most painful manual report', detail: 'Find a report that takes more than 2 hours to produce. Rebuild it with AI-assisted generation. Start there — the ROI will be obvious.' },
+    { icon: '🔗', title: 'Connect your tools with AI workflows', detail: 'Use Zapier, Make, or n8n to wire AI into your existing stack. Even simple automations (email → summary → Slack) save hours weekly.' },
+  ],
+};
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+
+function startQuiz() {
+  show('quiz');
+  renderQuestion();
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const pct = (current / questions.length) * 100;
+
+  document.getElementById('progress-label').textContent = `${current + 1} / ${questions.length}`;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('q-number').textContent = `Question ${current + 1}`;
+  document.getElementById('q-text').textContent = q.text;
+
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option' + (answers[current] === i ? ' selected' : '');
+    div.innerHTML = `<div class="option-letter">${String.fromCharCode(65 + i)}</div><div class="option-text">${opt.label}</div>`;
+    div.onclick = () => selectOption(i);
+    list.appendChild(div);
+  });
+
+  document.getElementById('btn-back').disabled = current === 0;
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = current === questions.length - 1 ? 'See my score →' : 'Next →';
+  updateNextBtn();
+}
+
+function selectOption(i) {
+  answers[current] = i;
+  document.querySelectorAll('.option').forEach((el, idx) => {
+    el.classList.toggle('selected', idx === i);
+  });
+  updateNextBtn();
+}
+
+function updateNextBtn() {
+  const btn = document.getElementById('btn-next');
+  if (answers[current] !== null) btn.classList.add('enabled');
+  else btn.classList.remove('enabled');
+}
+
+function nextQ() {
+  if (answers[current] === null) return;
+  if (current < questions.length - 1) {
+    current++;
+    animateCard(() => renderQuestion());
+  } else {
+    showResults();
+  }
+}
+
+function prevQ() {
+  if (current > 0) {
+    current--;
+    animateCard(() => renderQuestion());
+  }
+}
+
+function animateCard(cb) {
+  const card = document.getElementById('question-card');
+  card.classList.add('fade-out');
+  setTimeout(() => {
+    card.classList.remove('fade-out');
+    cb();
+    card.classList.add('fade-in');
+    setTimeout(() => card.classList.remove('fade-in'), 400);
+  }, 280);
+}
+
+function showResults() {
+  const scores = questions.map((q, i) => ({
+    id: q.id,
+    category: q.category,
+    pts: answers[i] !== null ? q.options[answers[i]].pts : 0,
+    max: Math.max(...q.options.map(o => o.pts)),
+  }));
+
+  const total = scores.reduce((s, q) => s + q.pts, 0);
+  const maxTotal = scores.reduce((s, q) => s + q.max, 0);
+  const score = Math.round((total / maxTotal) * 100);
+
+  const level = levels.find(l => score >= l.range[0] && score <= l.range[1]) || levels[0];
+
+  // find 3 weakest categories
+  const sorted = [...scores].sort((a, b) => (a.pts / a.max) - (b.pts / b.max));
+  const weakest = sorted.slice(0, 3);
+
+  show('results');
+
+  document.getElementById('level-badge').textContent = level.name;
+  document.getElementById('level-label').textContent = level.name;
+  document.getElementById('level-desc').textContent = level.desc;
+
+  // breakdown
+  const bdEl = document.getElementById('breakdown');
+  bdEl.innerHTML = '<div class="breakdown-title">Score breakdown</div>';
+  scores.forEach(s => {
+    const pct = s.max > 0 ? (s.pts / s.max) * 100 : 0;
+    const cls = pct < 40 ? 'weak' : pct < 70 ? 'mid' : '';
+    const item = document.createElement('div');
+    item.className = 'breakdown-item';
+    item.innerHTML = `
+      <div class="breakdown-row">
+        <span class="breakdown-label">${s.category}</span>
+        <span class="breakdown-pts">${s.pts}/${s.max}</span>
+      </div>
+      <div class="mini-bar-wrap"><div class="mini-bar-fill ${cls}" style="width:0%"></div></div>`;
+    bdEl.appendChild(item);
+    setTimeout(() => {
+      item.querySelector('.mini-bar-fill').style.width = pct + '%';
+    }, 200);
+  });
+
+  // next steps
+  const nsEl = document.getElementById('next-steps');
+  nsEl.innerHTML = '<div class="next-steps-title">Your 3 next steps</div>';
+  weakest.forEach(w => {
+    const pool = nextStepsLibrary[w.id] || [];
+    if (!pool.length) return;
+    const step = pool[0];
+    const card = document.createElement('div');
+    card.className = 'step-card';
+    card.innerHTML = `
+      <div class="step-icon">${step.icon}</div>
+      <div class="step-body">
+        <div class="step-title">${step.title}</div>
+        <div class="step-detail">${step.detail}</div>
+      </div>`;
+    nsEl.appendChild(card);
+  });
+
+  // animate dial
+  setTimeout(() => animateDial(score), 400);
+}
+
+function animateDial(target) {
+  const circ = 2 * Math.PI * 80; // 502.65
+  const dialFill = document.getElementById('dial-fill');
+  const dialScore = document.getElementById('dial-score');
+  const duration = 2000;
+  const start = performance.now();
+
+  function tick(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+
+    const current = Math.round(ease * target);
+    dialScore.textContent = current;
+
+    const offset = circ - (ease * (target / 100)) * circ;
+    dialFill.style.strokeDashoffset = offset;
+
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+}
+
+function retake() {
+  current = 0;
+  answers = new Array(questions.length).fill(null);
+  show('intro');
+}
+</script>
+</body>
+</html>
